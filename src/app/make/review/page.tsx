@@ -17,6 +17,7 @@ export default function ReviewStep() {
   const [error, setError] = useState<string | null>(null);
   const [confirmDel, setConfirmDel] = useState<Category | null>(null);
   const [priceFocus, setPriceFocus] = useState<string | null>(null);
+  const [reorder, setReorder] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -82,7 +83,19 @@ export default function ReviewStep() {
       <TopBar title="메뉴 확인" step={2} backHref="/make/photo" />
 
       <section className="px-5 pt-5 flex flex-col gap-1.5">
-        <h2 className="text-[22px] font-extrabold tracking-tight">{scanned ? `메뉴 ${named.length}개를 찾았어요` : "메뉴를 입력해 주세요"}</h2>
+        <div className="flex items-start justify-between gap-2">
+          <h2 className="text-[22px] font-extrabold tracking-tight">{scanned ? `메뉴 ${named.length}개를 찾았어요` : "메뉴를 입력해 주세요"}</h2>
+          {named.length > 1 ? (
+            <button
+              type="button"
+              aria-pressed={reorder}
+              onClick={() => setReorder((r) => !r)}
+              className={`shrink-0 min-h-11 px-3.5 rounded-full text-[14px] font-medium border ${reorder ? "bg-brand text-white border-brand" : "bg-surface border-line-strong"}`}
+            >
+              {reorder ? "순서 바꾸기 끝" : "순서 바꾸기"}
+            </button>
+          ) : null}
+        </div>
         <p className="text-[14px] leading-relaxed text-muted">
           {scanned ? "메뉴 이름과 가격이 맞는지 봐주세요. 회색 칸을 누르면 바로 고칠 수 있어요." : "메뉴 이름과 가격을 적어주세요. 가격은 숫자만 적으면 돼요."}
         </p>
@@ -129,7 +142,31 @@ export default function ReviewStep() {
             ) : null}
           </div>
 
-          {cat.items.map((it, idx) => (
+          {reorder
+            ? cat.items.map((it, idx) => (
+                <div key={it.id} className="flex items-center gap-1 rounded-xl bg-surface border border-line pl-3.5 pr-1 py-1">
+                  <span className="flex-1 min-w-0 text-[16px] font-medium truncate">{it.nameKo || "(이름 없음)"}</span>
+                  <button
+                    type="button"
+                    aria-label={`${it.nameKo} 위로`}
+                    disabled={idx === 0}
+                    onClick={() => dispatch({ type: "moveItem", catId: cat.id, id: it.id, dir: -1 })}
+                    className="w-11 h-11 flex items-center justify-center rounded-lg text-ink disabled:text-line-strong hover:bg-bg"
+                  >
+                    <Icon name="up" size={22} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`${it.nameKo} 아래로`}
+                    disabled={idx === cat.items.length - 1}
+                    onClick={() => dispatch({ type: "moveItem", catId: cat.id, id: it.id, dir: 1 })}
+                    className="w-11 h-11 flex items-center justify-center rounded-lg text-ink disabled:text-line-strong hover:bg-bg"
+                  >
+                    <Icon name="down" size={22} />
+                  </button>
+                </div>
+              ))
+            : cat.items.map((it, idx) => (
             <div key={it.id} className="flex flex-col gap-1">
               <div className={`flex items-center gap-1.5 rounded-xl bg-surface pl-2.5 pr-1 py-2 border ${it.issue ? "border-warn-field border-[1.5px]" : "border-line"}`}>
                 <label className="flex-1 min-w-0 h-10 flex items-center gap-1.5 rounded-lg bg-field border border-[#DADDD8] px-2.5 cursor-text focus-within:border-brand focus-within:bg-surface">
@@ -203,6 +240,7 @@ export default function ReviewStep() {
             </div>
           ))}
 
+          {reorder ? null : (
           <button
             type="button"
             onClick={() => addItem(cat.id)}
@@ -211,6 +249,7 @@ export default function ReviewStep() {
             <Icon name="plus" size={18} />
             {cat.nameKo ? `${cat.nameKo}에 메뉴 추가` : "메뉴 추가"}
           </button>
+          )}
         </section>
       ))}
 
@@ -245,9 +284,15 @@ export default function ReviewStep() {
         ) : noPrice ? (
           <p className="text-[13px] text-muted text-center mb-2">가격이 비어 있는 메뉴 {noPrice}개는 가격 없이 들어가요</p>
         ) : null}
-        <Button className="w-full" disabled={!named.length} onClick={proceed}>
-          {error ? "다시 시도하기" : draft.savedId && !buildTranslateRequest(draft).items.length && !buildTranslateRequest(draft).categories.length ? "고친 내용 저장하기" : "이대로 번역하기"}
-        </Button>
+        {reorder ? (
+          <Button className="w-full" onClick={() => setReorder(false)}>
+            순서 바꾸기 끝
+          </Button>
+        ) : (
+          <Button className="w-full" disabled={!named.length} onClick={proceed}>
+            {error ? "다시 시도하기" : draft.savedId && !buildTranslateRequest(draft).items.length && !buildTranslateRequest(draft).categories.length ? "고친 내용 저장하기" : "이대로 번역하기"}
+          </Button>
+        )}
       </BottomBar>
 
       <ProgressOverlay

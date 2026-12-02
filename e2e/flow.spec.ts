@@ -101,11 +101,18 @@ test("사진 없이 직접 입력", async ({ page }) => {
   await page.locator("input[data-name]").first().fill("떡볶이");
   await page.getByLabel("떡볶이 가격").fill("5000");
   await page.getByRole("button", { name: /메뉴 추가/ }).first().click();
+  // 새 줄이 생기면 바로 이름 칸에 커서가 간다
+  await expect(page.locator("input[data-name]").nth(1)).toBeFocused();
   await page.locator("input[data-name]").nth(1).fill("우리집특제비빔국수");
   // 가격 대신 '시가'
   await page.getByLabel("우리집특제비빔국수 가격").focus();
   await page.getByRole("button", { name: "가격 대신 '시가'로 표시" }).click();
   await expect(page.getByLabel("우리집특제비빔국수 가격")).toHaveValue("시가");
+  // 순서 바꾸기
+  await page.getByRole("button", { name: "순서 바꾸기" }).first().click();
+  await page.getByRole("button", { name: "우리집특제비빔국수 위로" }).click();
+  await page.getByRole("button", { name: "순서 바꾸기 끝" }).first().click();
+  await expect(page.locator("input[data-name]").first()).toHaveValue("우리집특제비빔국수");
   await page.getByRole("button", { name: "이대로 번역하기" }).click();
 
   await expect(page).toHaveURL(/\/make\/translate/);
