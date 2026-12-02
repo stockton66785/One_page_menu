@@ -59,7 +59,7 @@ export function MenuPreview({
               {renderPage(layout.pages[Math.min(page, count - 1)], Math.min(page, count - 1) + 1, count)}
             </div>
             {onOpen ? (
-              <span className="absolute right-2 bottom-2 rounded-full bg-black/70 text-white text-[12px] px-2.5 py-1 flex items-center gap-1">
+              <span className="absolute right-2 top-2 rounded-full bg-black/70 text-white text-[12px] px-2.5 py-1 flex items-center gap-1">
                 <Icon name="plus" size={12} stroke={3} /> 크게 보기
               </span>
             ) : null}
