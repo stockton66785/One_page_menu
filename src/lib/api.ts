@@ -2,6 +2,7 @@
 
 import type { AllergenCode, Category, Draft, Lang, MenuDoc } from "./types";
 import { newItem, uid } from "./store";
+import { normalizePrice } from "./i18n";
 
 type Fail = { ok: false; error: string; message: string };
 
@@ -47,7 +48,7 @@ export async function scanPhotos(images: string[], signal?: AbortSignal): Promis
       id: uid(),
       nameKo: c.name || "메뉴",
       tr: {},
-      items: c.items.map((i) => newItem({ nameKo: i.name, price: (i.price || "").replace(/[^0-9]/g, ""), issue: i.issue })),
+      items: c.items.map((i) => newItem({ nameKo: i.name, price: normalizePrice(i.price || ""), issue: i.issue })),
     }));
   if (!categories.length) return { ok: false, error: "empty", message: "사진에서 메뉴를 찾지 못했어요. 메뉴판 전체가 보이게 다시 찍어주세요." };
   return { ok: true, demo: !!r.demo, categories };

@@ -10,7 +10,7 @@ export const LANG_INFO: Record<Lang, { native: string; ko: string; short: string
 /** 메뉴판에 인쇄되는 고정 문구 */
 export const SHEET_TEXT: Record<
   Lang,
-  { menu: string; spicy: string; contains: string; allergyNote: string; priceNote: string; enjoy: string }
+  { menu: string; spicy: string; contains: string; allergyNote: string; priceNote: string; enjoy: string; market: string }
 > = {
   en: {
     menu: "MENU",
@@ -19,6 +19,7 @@ export const SHEET_TEXT: Record<
     allergyNote: "Please tell our staff about any allergies before ordering.",
     priceNote: "Prices in Korean won (₩)",
     enjoy: "Enjoy your meal",
+    market: "Market price",
   },
   ja: {
     menu: "メニュー",
@@ -27,6 +28,7 @@ export const SHEET_TEXT: Record<
     allergyNote: "アレルギーのある方は、ご注文前にスタッフへお知らせください。",
     priceNote: "価格はウォン（₩）表示です",
     enjoy: "ごゆっくりお召し上がりください",
+    market: "時価",
   },
   "zh-Hans": {
     menu: "菜单",
@@ -35,6 +37,7 @@ export const SHEET_TEXT: Record<
     allergyNote: "如有过敏，请在点餐前告知店员。",
     priceNote: "价格单位：韩元（₩）",
     enjoy: "祝您用餐愉快",
+    market: "时价",
   },
   "zh-Hant": {
     menu: "菜單",
@@ -43,6 +46,7 @@ export const SHEET_TEXT: Record<
     allergyNote: "如有過敏，請在點餐前告知店員。",
     priceNote: "價格單位：韓元（₩）",
     enjoy: "祝您用餐愉快",
+    market: "時價",
   },
 };
 
@@ -93,7 +97,16 @@ export function allergenList(codes: AllergenCode[], lang: Lang | "ko"): string {
   return codes.map((c) => allergenLabel(c, lang)).join(s);
 }
 
+export const MARKET_PRICE = "시가";
+
+/** 가격 입력값 정리: 숫자만, 또는 '시가' */
+export function normalizePrice(v: string): string {
+  if (/시가|싯가|時価|时价|market/i.test(v)) return MARKET_PRICE;
+  return v.replace(/[^0-9]/g, "").slice(0, 8);
+}
+
 export function formatPrice(p: string): string {
+  if (p === MARKET_PRICE) return MARKET_PRICE;
   const digits = p.replace(/[^0-9]/g, "");
   if (!digits) return "";
   return Number(digits).toLocaleString("ko-KR");

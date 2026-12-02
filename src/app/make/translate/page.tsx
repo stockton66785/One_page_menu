@@ -125,7 +125,7 @@ export default function TranslateStep() {
                 <div className="flex-1 min-w-0 flex flex-col gap-0.5">
                   <span className="text-[12.5px] text-muted">
                     {it.nameKo}
-                    {it.price ? ` · ${formatPrice(it.price)}원` : " · 가격 없음"}
+                    {it.price ? ` · ${formatPrice(it.price)}${it.price === "시가" ? "" : "원"}` : " · 가격 없음"}
                   </span>
                   {stale ? (
                     <span className="text-[15px] font-bold text-warn-strong">번역 필요</span>

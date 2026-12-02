@@ -102,6 +102,10 @@ test("사진 없이 직접 입력", async ({ page }) => {
   await page.getByLabel("떡볶이 가격").fill("5000");
   await page.getByRole("button", { name: /메뉴 추가/ }).first().click();
   await page.locator("input[data-name]").nth(1).fill("우리집특제비빔국수");
+  // 가격 대신 '시가'
+  await page.getByLabel("우리집특제비빔국수 가격").focus();
+  await page.getByRole("button", { name: "가격 대신 '시가'로 표시" }).click();
+  await expect(page.getByLabel("우리집특제비빔국수 가격")).toHaveValue("시가");
   await page.getByRole("button", { name: "이대로 번역하기" }).click();
 
   await expect(page).toHaveURL(/\/make\/translate/);

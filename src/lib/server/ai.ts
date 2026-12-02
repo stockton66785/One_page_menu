@@ -1,7 +1,7 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import type { AllergenCode, Lang } from "../types";
-import { ALLERGEN_CODES } from "../i18n";
+import { ALLERGEN_CODES, normalizePrice } from "../i18n";
 
 export const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
 
@@ -47,7 +47,7 @@ export interface ScanResult {
 const SCAN_SYSTEM = `당신은 한국 식당의 메뉴판 사진을 읽어 메뉴 목록으로 정리하는 도우미입니다.
 규칙:
 - 사진에 보이는 메뉴 이름을 한국어로 적힌 그대로 옮깁니다. 추측해서 없는 메뉴를 만들지 마세요.
-- 가격은 원 단위 숫자만 적습니다. "9.0", "9천", "9,000원" → "9000". 가격이 안 보이면 빈 문자열.
+- 가격은 원 단위 숫자만 적습니다. "9.0", "9천", "9,000원" → "9000". "시가"(싯가)라고 적혀 있으면 "시가". 가격이 안 보이면 빈 문자열.
 - 크기·양에 따라 가격이 다르면 항목을 나눕니다. 예: "떡볶이 (소)" 4000, "떡볶이 (대)" 7000.
 - 메뉴판에 적힌 분류(식사, 안주, 주류, 음료 등)를 그대로 쓰고, 분류가 없으면 성격에 맞게 짧게 붙입니다(식사, 주류, 음료, 사이드 등).
 - 여러 장의 사진에 같은 메뉴가 있으면 한 번만 적습니다. 메뉴판 순서를 유지합니다.
@@ -87,7 +87,7 @@ export async function scanMenu(images: { mediaType: "image/jpeg" | "image/png" |
                     type: "object",
                     properties: {
                       name: { type: "string" },
-                      price: { type: "string", description: "숫자만. 없으면 빈 문자열" },
+                      price: { type: "string", description: "숫자만, 또는 '시가'. 없으면 빈 문자열" },
                       confidence: { type: "number", description: "0~1" },
                       issue: { type: "string", description: "확실하지 않을 때만: 사장님께 보여줄 짧은 이유" },
                     },
@@ -108,7 +108,7 @@ export async function scanMenu(images: { mediaType: "image/jpeg" | "image/png" |
       name: str(c.name, 20) || "메뉴",
       items: (c.items ?? [])
         .map((i) => {
-          const price = str(i.price, 12).replace(/[^0-9]/g, "");
+          const price = normalizePrice(str(i.price, 12));
           const lowConf = typeof i.confidence === "number" && i.confidence < 0.7;
           const issue = str(i.issue, 80) || (lowConf ? "글씨가 흐려서 확실하지 않아요. 맞는지 확인해 주세요." : !price ? "가격을 찾지 못했어요. 가격을 적어주세요." : undefined);
           return { name: str(i.name, 40), price, issue: lowConf || !price ? issue : undefined };

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Banner, BottomBar, Button, Icon, Page, Sheet, TopBar } from "@/components/ui";
 import { ProgressOverlay } from "@/components/ScanOverlay";
 import { useDraft } from "@/lib/store";
-import { formatPrice } from "@/lib/i18n";
+import { MARKET_PRICE, formatPrice, normalizePrice } from "@/lib/i18n";
 import { translateDraft, buildTranslateRequest } from "@/lib/api";
 import type { Category } from "@/lib/types";
 
@@ -16,6 +16,7 @@ export default function ReviewStep() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmDel, setConfirmDel] = useState<Category | null>(null);
+  const [priceFocus, setPriceFocus] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -155,6 +156,8 @@ export default function ReviewStep() {
                   <input
                     id={`price-${it.id}`}
                     inputMode="numeric"
+                    onFocus={() => setPriceFocus(it.id)}
+                    onBlur={() => setPriceFocus((f) => (f === it.id ? null : f))}
                     value={formatPrice(it.price)}
                     onKeyDown={(e) => {
                       if (e.key !== "Enter") return;
@@ -165,7 +168,7 @@ export default function ReviewStep() {
                       else (e.target as HTMLInputElement).blur();
                     }}
                     onChange={(e) =>
-                      dispatch({ type: "updateItem", catId: cat.id, id: it.id, patch: { price: e.target.value.replace(/[^0-9]/g, "").slice(0, 8), issue: undefined } })
+                      dispatch({ type: "updateItem", catId: cat.id, id: it.id, patch: { price: it.price === MARKET_PRICE && e.target.value.length < 2 ? "" : normalizePrice(e.target.value), issue: undefined } })
                     }
                     placeholder="가격"
                     enterKeyHint="done"
@@ -173,7 +176,7 @@ export default function ReviewStep() {
                       it.issue ? "bg-warn-bg border-warn-field" : "bg-field border-[#DADDD8]"
                     }`}
                   />
-                  <span className="text-[14px] text-muted">원</span>
+                  <span className={`text-[14px] text-muted ${it.price === MARKET_PRICE ? "invisible" : ""}`}>원</span>
                 </label>
                 <button
                   type="button"
@@ -185,6 +188,18 @@ export default function ReviewStep() {
                 </button>
               </div>
               {it.issue ? <span className="text-[12.5px] text-warn-strong pl-1">{it.issue}</span> : null}
+              {priceFocus === it.id && !it.price ? (
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => dispatch({ type: "updateItem", catId: cat.id, id: it.id, patch: { price: MARKET_PRICE, issue: undefined } })}
+                    className="min-h-10 px-3.5 rounded-full border border-line-strong bg-surface text-[14px]"
+                  >
+                    가격 대신 &apos;시가&apos;로 표시
+                  </button>
+                </div>
+              ) : null}
             </div>
           ))}
 

@@ -1,5 +1,5 @@
 import type { AllergenCode, Category, Lang, MenuDoc, MenuItem, SheetSize, TemplateId } from "@/lib/types";
-import { ALLERGENS, KO_SHEET, SHEET_TEXT, allergenLabel, allergenList, formatPrice } from "@/lib/i18n";
+import { ALLERGENS, KO_SHEET, MARKET_PRICE, SHEET_TEXT, allergenLabel, allergenList, formatPrice } from "@/lib/i18n";
 
 export interface SheetCtx {
   doc: MenuDoc;
@@ -109,6 +109,17 @@ function Notes({ c, style, lineStyle }: { c: SheetCtx; style?: React.CSSProperti
     </div>
   );
 }
+/** 가격: 숫자는 쉼표, '시가'는 손님 언어로 함께 */
+function Price({ c, price }: { c: SheetCtx; price: string }) {
+  if (price !== MARKET_PRICE) return <>{formatPrice(price)}</>;
+  const words = c.langs.map((l) => SHEET_TEXT[l].market).filter((v, i, a) => a.indexOf(v) === i);
+  return (
+    <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-end", lineHeight: 1.15 }}>
+      <span>{MARKET_PRICE}</span>
+      <span style={{ fontSize: 12, opacity: 0.9, whiteSpace: "nowrap", fontWeight: 500, letterSpacing: 0 }}>{words.join(" · ")}</span>
+    </span>
+  );
+}
 function priceNote(c: SheetCtx) {
   return [KO_SHEET.priceNote, ...c.langs.map((l) => SHEET_TEXT[l].priceNote)].join(" · ");
 }
@@ -164,7 +175,7 @@ const nopo: TemplateImpl = {
     <div style={{ padding: `${sp(c, 10)}px 0`, borderBottom: "1px dashed #BFAE93", display: "flex", flexDirection: "column", gap: sp(c, 2) }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
         <span style={{ fontSize: fs(c, 20), fontWeight: 700, lineHeight: 1.35 }}>{item.nameKo}</span>
-        {item.price ? <span style={{ fontSize: fs(c, 18), fontWeight: 700, whiteSpace: "nowrap" }}>{formatPrice(item.price)}</span> : null}
+        {item.price ? <span style={{ fontSize: fs(c, 18), fontWeight: 700, whiteSpace: "nowrap" }}><Price c={c} price={item.price} /></span> : null}
       </div>
       {c.langs.map((l, i) => (
         <div key={l} style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
@@ -277,7 +288,7 @@ const pocha: TemplateImpl = {
       </div>
       {item.price ? (
         <span className="display" style={{ fontSize: fs(c, 26), whiteSpace: "nowrap" }}>
-          {formatPrice(item.price)}
+          <Price c={c} price={item.price} />
         </span>
       ) : null}
     </div>
@@ -353,7 +364,7 @@ const cafe: TemplateImpl = {
         <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
           <span style={{ fontSize: fs(c, 17), fontWeight: 500 }}>{item.nameKo}</span>
           <span style={{ flex: 1, minWidth: 16, borderBottom: "1px dotted #A8A79E", transform: "translateY(-4px)" }} />
-          {item.price ? <span style={{ fontSize: fs(c, 16), fontWeight: 400, whiteSpace: "nowrap" }}>{formatPrice(item.price)}</span> : null}
+          {item.price ? <span style={{ fontSize: fs(c, 16), fontWeight: 400, whiteSpace: "nowrap" }}><Price c={c} price={item.price} /></span> : null}
         </div>
         <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
           <span lang={l0} className={l0 === "en" ? "latin" : undefined} style={{ fontSize: fs(c, l0 === "en" ? 17 : 13.5), color: "#4A4A45", lineHeight: 1.3 }}>
@@ -463,9 +474,11 @@ const bunsik: TemplateImpl = {
             position: "absolute",
             top: -sp(c, 14),
             right: -sp(c, 12),
-            width: sp(c, 60),
+            width: item.price === MARKET_PRICE ? "auto" : sp(c, 60),
+            minWidth: sp(c, 60),
+            padding: item.price === MARKET_PRICE ? "0 10px" : 0,
             height: sp(c, 60),
-            borderRadius: "50%",
+            borderRadius: 999,
             background: "#E03131",
             border: "3px solid #111",
             color: "#fff",
@@ -476,7 +489,7 @@ const bunsik: TemplateImpl = {
             transform: "rotate(8deg)",
           }}
         >
-          {formatPrice(item.price)}
+          <Price c={c} price={item.price} />
         </span>
       ) : null}
     </div>

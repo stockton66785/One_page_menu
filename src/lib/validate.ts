@@ -1,6 +1,6 @@
 import type { AllergenCode, Category, Design, Lang, MenuDoc, MenuItem, SheetSize, TemplateId } from "./types";
 import { ALL_LANGS } from "./types";
-import { ALLERGEN_CODES } from "./i18n";
+import { ALLERGEN_CODES, normalizePrice } from "./i18n";
 import { TEMPLATES } from "./templates";
 
 const s = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
@@ -28,7 +28,7 @@ function item(v: unknown): MenuItem | null {
     id,
     nameKo: s(o.nameKo, 60),
     roman: s(o.roman, 80) || undefined,
-    price: s(o.price, 10).replace(/[^0-9]/g, ""),
+    price: normalizePrice(s(o.price, 10)),
     issue: s(o.issue, 120) || undefined,
     tr: trMap(o.tr, (x) => {
       if (!x || typeof x !== "object") return null;
