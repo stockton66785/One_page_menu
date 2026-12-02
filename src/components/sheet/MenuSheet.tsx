@@ -8,7 +8,7 @@ import { TEMPLATE_IMPL, type SheetCtx } from "./templates";
 
 type Block =
   | { kind: "cat"; key: string; cat: Category; first: boolean }
-  | { kind: "item"; key: string; item: MenuItem; index: number };
+  | { kind: "item"; key: string; item: MenuItem; index: number; cat: Category };
 
 interface Group {
   langs: Lang[];
@@ -30,7 +30,7 @@ function groupsOf(doc: MenuDoc): Group[] {
       const items = cat.items.filter((i) => i.nameKo.trim());
       if (!items.length) return;
       blocks.push({ kind: "cat", key: `c-${cat.id}`, cat, first: ci === 0 });
-      for (const item of items) blocks.push({ kind: "item", key: `i-${item.id}`, item, index: index++ });
+      for (const item of items) blocks.push({ kind: "item", key: `i-${item.id}`, item, index: index++, cat });
     });
     return { langs, blocks };
   });
@@ -57,16 +57,29 @@ function paginate(groups: Group[], heights: Map<string, number>[], avail: { firs
     while (i < g.blocks.length) {
       const limit = first ? avail[gi].first : avail[gi].cont;
       const columns: Block[][] = [];
+      // 분류가 다음 장으로 이어지면 새 장 맨 위에 분류 제목을 한 번 더
+      const head = g.blocks[i];
+      let carry: Block | null = null;
+      if (!first && head.kind === "item") {
+        const key = `c-${head.cat.id}-p${pages.length}`;
+        h.set(key, h.get(`c-${head.cat.id}`) ?? 0);
+        carry = { kind: "cat", key, cat: head.cat, first: false };
+      }
       for (let c = 0; c < cols; c++) {
         const col: Block[] = [];
         let used = 0;
+        if (c === 0 && carry) {
+          col.push(carry);
+          used += h.get(carry.key) ?? 0;
+        }
         while (i < g.blocks.length) {
           const b = g.blocks[i];
           const bh = h.get(b.key) ?? 0;
           let need = bh + (col.length ? gap : 0);
           // 분류 제목은 첫 메뉴와 함께 다닌다
           if (b.kind === "cat" && i + 1 < g.blocks.length) need += gap + (h.get(g.blocks[i + 1].key) ?? 0);
-          if (col.length && used + need > limit - 1) break;
+          const minBlocks = c === 0 && carry ? 1 : 0;
+          if (col.length > minBlocks && used + need > limit - 1) break;
           col.push(b);
           used += bh + (col.length > 1 ? gap : 0);
           i++;
