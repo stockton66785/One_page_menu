@@ -3,8 +3,8 @@ import type { AllergenCode, Lang } from "./types";
 export const LANG_INFO: Record<Lang, { native: string; ko: string; short: string }> = {
   en: { native: "English", ko: "영어", short: "EN" },
   ja: { native: "日本語", ko: "일본어", short: "JP" },
-  "zh-Hans": { native: "简体中文", ko: "중국어 간체 (중국 본토)", short: "简" },
-  "zh-Hant": { native: "繁體中文", ko: "중국어 번체 (대만·홍콩)", short: "繁" },
+  "zh-Hans": { native: "简体中文", ko: "중국어 (중국 본토)", short: "简" },
+  "zh-Hant": { native: "繁體中文", ko: "중국어 (대만·홍콩)", short: "繁" },
 };
 
 /** 메뉴판에 인쇄되는 고정 문구 */

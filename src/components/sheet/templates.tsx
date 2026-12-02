@@ -1,5 +1,5 @@
-import type { Category, Lang, MenuDoc, MenuItem, SheetSize, TemplateId } from "@/lib/types";
-import { KO_SHEET, SHEET_TEXT, allergenList, formatPrice } from "@/lib/i18n";
+import type { AllergenCode, Category, Lang, MenuDoc, MenuItem, SheetSize, TemplateId } from "@/lib/types";
+import { ALLERGENS, KO_SHEET, SHEET_TEXT, allergenLabel, allergenList, formatPrice } from "@/lib/i18n";
 
 export interface SheetCtx {
   doc: MenuDoc;
@@ -46,19 +46,36 @@ function title(c: SheetCtx) {
 function menuWords(c: SheetCtx) {
   return c.langs.map((l) => SHEET_TEXT[l].menu);
 }
+/** 외국어가 3개 이상이면 알레르기를 번호(①②…)로 표시하고 아래에 번호표를 둔다 */
+function codeMode(c: SheetCtx) {
+  return c.langs.length >= 3;
+}
+const CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲";
+function allergenNo(code: AllergenCode) {
+  return CIRCLED[ALLERGENS.findIndex((a) => a.code === code)] ?? "";
+}
 function allergyLine(c: SheetCtx, item: MenuItem) {
   if (!c.doc.design.showAllergens || !item.allergens.length) return null;
+  if (codeMode(c)) {
+    const sorted = [...item.allergens].sort((a, b) => ALLERGENS.findIndex((x) => x.code === a) - ALLERGENS.findIndex((x) => x.code === b));
+    return [<span key="code">※ {sorted.map(allergenNo).join("")}</span>];
+  }
   return c.langs.map((l) => (
     <span key={l} lang={l}>
       {SHEET_TEXT[l].contains} {allergenList(item.allergens, l)}
     </span>
   ));
 }
-/** 알레르기 표시: 언어마다 한 줄씩 */
+/** 알레르기 표시: 언어마다 한 줄씩 (번호 방식이면 한 줄) */
 function Allergy({ c, item, color }: { c: SheetCtx; item: MenuItem; color: string }) {
   const lines = allergyLine(c, item);
   if (!lines) return null;
   return <div style={{ display: "flex", flexDirection: "column", fontSize: 12, lineHeight: 1.45, color, marginTop: 1 }}>{lines}</div>;
+}
+function usedAllergens(c: SheetCtx): AllergenCode[] {
+  const set = new Set<AllergenCode>();
+  for (const cat of c.doc.categories) for (const it of cat.items) if (it.nameKo.trim()) it.allergens.forEach((a) => set.add(a));
+  return ALLERGENS.map((a) => a.code).filter((code) => set.has(code));
 }
 function Notes({ c, style, lineStyle }: { c: SheetCtx; style?: React.CSSProperties; lineStyle?: React.CSSProperties }) {
   const lines: { lang: string; text: string }[] = [];
@@ -66,8 +83,24 @@ function Notes({ c, style, lineStyle }: { c: SheetCtx; style?: React.CSSProperti
     lines.push({ lang: "ko", text: KO_SHEET.allergyNote });
     for (const l of c.langs) lines.push({ lang: l, text: SHEET_TEXT[l].allergyNote });
   }
+  const legend = c.doc.design.showAllergens && codeMode(c) ? usedAllergens(c) : [];
   return (
     <div style={style}>
+      {legend.length ? (
+        <div style={{ ...lineStyle, display: "flex", flexWrap: "wrap", justifyContent: "center", columnGap: 14, rowGap: 0, marginBottom: 4 }}>
+          {legend.map((code) => (
+            <span key={code} style={{ whiteSpace: "nowrap" }}>
+              {allergenNo(code)} {allergenLabel(code, "ko")}
+              {c.langs.map((l) => (
+                <span key={l} lang={l}>
+                  {" · "}
+                  {allergenLabel(code, l)}
+                </span>
+              ))}
+            </span>
+          ))}
+        </div>
+      ) : null}
       {lines.map((x) => (
         <div key={x.lang} lang={x.lang} style={lineStyle}>
           {x.text}

@@ -33,7 +33,7 @@ export default function ReviewStep() {
   const named = draft.categories.flatMap((c) => c.items.filter((i) => i.nameKo.trim()));
   const issues = named.filter((i) => i.issue).length;
   const noPrice = named.filter((i) => !i.price).length;
-  const scanned = !draft.manual;
+  const scanned = !draft.manual && named.length > 0;
 
   const addItem = (catId: string) => {
     dispatch({ type: "addItem", catId });

@@ -309,7 +309,7 @@ function ItemEditor({
               />
             </label>
             <label className="flex flex-col gap-1">
-              <span className="text-[13px] text-muted">한 줄 설명 (비워도 돼요)</span>
+              <span className="text-[13px] text-muted">한 줄 설명 · 비워도 돼요 (언어별로 따로 만들 때 메뉴판에 들어가요)</span>
               <textarea
                 lang={l}
                 value={tr[l]?.desc ?? ""}

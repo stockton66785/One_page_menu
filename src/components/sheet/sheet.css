@@ -30,6 +30,10 @@
 
 .sheet {
   position: relative;
+  text-align: left;
+  line-height: normal;
+  font-weight: 400;
+  letter-spacing: normal;
   box-sizing: border-box;
   overflow: hidden;
   display: flex;

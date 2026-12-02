@@ -45,7 +45,7 @@ export default function PhotoStep() {
 
   const startManual = () => {
     if (noLang) return;
-    if (!draft.categories.length) dispatch({ type: "setCategories", categories: [newCategory("메뉴")] });
+    if (!draft.categories.length) dispatch({ type: "load", draft: { ...draft, manual: true, categories: [newCategory("메뉴")] } });
     router.push("/make/review");
   };
 
@@ -58,7 +58,7 @@ export default function PhotoStep() {
     const res = await scanPhotos(photos, ac.signal);
     setScanning(false);
     if (res.ok) {
-      dispatch({ type: "setCategories", categories: res.categories });
+      dispatch({ type: "load", draft: { ...draft, manual: false, categories: res.categories, dirty: true, updatedAt: Date.now() } });
       if (res.demo) sessionStorage.setItem("hanjang:demo", "1");
       setPhotos([]);
       router.push("/make/review");
@@ -185,8 +185,20 @@ export default function PhotoStep() {
       </section>
 
       {error ? (
-        <div className="px-5 pt-5" role="alert">
+        <div className="px-5 pt-5 flex flex-col gap-2" role="alert">
           <Banner tone="warn">{error}</Banner>
+          <Button
+            variant="secondary"
+            size="md"
+            onClick={() => {
+              setPhotos([]);
+              setError(null);
+              dispatch({ type: "load", draft: { ...draft, manual: true, categories: draft.categories.length ? draft.categories : [newCategory("메뉴")] } });
+              router.push("/make/review");
+            }}
+          >
+            <Icon name="keyboard" /> 사진 없이 직접 입력하기
+          </Button>
         </div>
       ) : null}
 
@@ -194,7 +206,7 @@ export default function PhotoStep() {
         {noLang ? <p className="text-[13px] text-warn-strong text-center mb-2">언어를 1개 이상 골라주세요</p> : null}
         {photos.length ? (
           <Button className="w-full" disabled={noLang} onClick={startScan}>
-            메뉴 읽어오기 · {draft.langs.length}개 언어
+            {error ? "다시 읽어오기" : `메뉴 읽어오기 · ${draft.langs.length}개 언어`}
           </Button>
         ) : (
           <Button className="w-full" disabled={noLang} onClick={startManual}>

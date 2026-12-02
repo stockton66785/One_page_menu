@@ -1,11 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { Button, Icon, Page, Sheet, Toast } from "@/components/ui";
 import { hasProgress, useDraft } from "@/lib/store";
 import { filesToPhotos } from "@/lib/image";
 import { useToast } from "@/lib/useToast";
+import { readHistory, type HistoryEntry } from "@/lib/history";
 
 const STEPS = [
   { t: "사진 찍기", d: "지금 쓰는 메뉴판을 그대로 찍어주세요" },
@@ -34,10 +36,12 @@ export default function Home() {
   const [pending, setPending] = useState<null | { kind: "camera" | "album" | "manual" }>(null);
   const [busy, setBusy] = useState(false);
   const [toast, showToast] = useToast();
-  const resumable = hydrated && hasProgress(draft);
+  const resumable = hydrated && hasProgress(draft) && !draft.savedId;
+  const [history, setHistory] = useState<HistoryEntry[]>([]);
+  useEffect(() => setHistory(readHistory()), []);
 
   const begin = (kind: "camera" | "album" | "manual") => {
-    if (resumable && !draft.savedId) {
+    if (resumable) {
       setPending({ kind });
       return;
     }
@@ -186,6 +190,31 @@ export default function Home() {
           }}
         />
       </section>
+
+      {history.length ? (
+        <section className="mx-5 mt-7 flex flex-col gap-2" aria-labelledby="mine-h">
+          <h3 id="mine-h" className="text-[15px] font-bold">
+            내가 만든 메뉴판
+          </h3>
+          {history.slice(0, 5).map((h) => (
+            <Link
+              key={h.id}
+              href={`/edit/${h.id}`}
+              className="min-h-14 rounded-xl bg-surface border border-line px-4 py-2.5 flex items-center justify-between gap-3 hover:border-line-strong"
+            >
+              <span className="flex flex-col">
+                <span className="text-[15px] font-bold">{h.shopName || "이름 없는 메뉴판"}</span>
+                <span className="text-[12.5px] text-muted">
+                  메뉴 {h.count}개 · {new Date(h.at).toLocaleDateString("ko-KR", { month: "long", day: "numeric" })} 저장
+                </span>
+              </span>
+              <span className="text-[14px] text-brand font-bold flex items-center gap-0.5 shrink-0">
+                고치기 <Icon name="chevron" size={16} />
+              </span>
+            </Link>
+          ))}
+        </section>
+      ) : null}
 
       <section id="how" className="mx-5 mt-6 flex flex-col gap-3.5 scroll-mt-4">
         <h3 className="text-[15px] font-bold">이렇게 진행돼요</h3>
