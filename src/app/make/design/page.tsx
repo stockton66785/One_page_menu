@@ -70,7 +70,7 @@ export default function DesignStep() {
         <h3 id="tpl-h" className="text-[16px] font-extrabold">
           템플릿 <span className="text-[13px] font-normal text-muted">옆으로 넘겨서 골라보세요</span>
         </h3>
-        <div className="flex gap-2.5 overflow-x-auto snap-x -mx-5 px-5 pb-1 [scrollbar-width:none]">
+        <div className="flex gap-2.5 overflow-x-auto snap-x scroll-pl-5 -mx-5 px-5 pb-1 [scrollbar-width:none]">
           {TEMPLATES.map((t) => {
             const on = draft.design.template === t.id;
             return (
