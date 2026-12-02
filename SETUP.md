@@ -46,6 +46,7 @@ Claude와 작업한 경우: GitHub에 빈 저장소(예: `hanjang-menu`, **Priva
 ### 문제가 생기면
 
 - **PDF 받기가 실패**: Vercel 프로젝트 **Settings → Functions** 에서 메모리를 1024MB 이상으로. 그래도 안 되면 **Deployment Protection**(배포 보호)이 켜져 있는지 확인하고, 켜져 있다면 환경변수 `RENDER_ORIGIN` 에 운영 주소(`https://내주소.vercel.app`)를 넣기
+- **사진 읽기·번역이 중간에 끊김(시간 초과)**: 요금제에 따라 서버 함수의 최대 실행 시간이 짧을 수 있어요. Vercel 프로젝트 **Settings → Functions** 에서 최대 실행 시간을 확인하고, 사진 수를 줄이거나 요금제를 확인하세요.
 - **수정 링크가 다음 날 안 열림**: Supabase 환경변수 2개가 빠졌을 가능성이 커요
 - **"오늘 AI 사용 횟수를 모두 썼어요"**: `AI_DAILY_LIMIT` 값을 늘리기 (기본 20회)
 
