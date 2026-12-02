@@ -218,6 +218,12 @@ export function useSheetLayout(doc: MenuDoc) {
 
   const renderPage = (p: LaidPage, pageNo: number, pageCount: number) => {
     const ctx = ctxFor(doc, groups[p.group].langs, layout?.fit ?? 1);
+    // 언어별로 따로 만들 때는 언어마다 1쪽부터 센다
+    if (layout && groups.length > 1) {
+      const same = layout.pages.filter((x) => x.group === p.group);
+      pageNo = same.indexOf(p) + 1;
+      pageCount = same.length;
+    }
     return (
       <div className={`sheet ${impl.className}`} style={{ width: size.w, height: size.h }} lang="ko">
         <impl.Page ctx={ctx} first={p.first} pageNo={pageNo} pageCount={pageCount}>
