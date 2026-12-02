@@ -53,8 +53,8 @@ export default function DesignStep() {
       </section>
 
       <section className="px-5 pt-4">
-        <div className="rounded-2xl bg-[#E9EBE7] p-4">
-          <MenuPreview doc={doc} maxHeight={400} onPageCount={setPages} onOpen={() => setViewer(true)} />
+        <div className="rounded-2xl bg-[#E9EBE7] p-3">
+          <MenuPreview doc={doc} maxHeight={330} onPageCount={setPages} onOpen={() => setViewer(true)} />
         </div>
         {pages > 1 ? (
           <div className="mt-3">
@@ -66,11 +66,11 @@ export default function DesignStep() {
         ) : null}
       </section>
 
-      <section className="px-5 pt-6 flex flex-col gap-2.5" aria-labelledby="tpl-h">
+      <section className="px-5 pt-4 flex flex-col gap-2.5" aria-labelledby="tpl-h">
         <h3 id="tpl-h" className="text-[16px] font-extrabold">
-          템플릿
+          템플릿 <span className="text-[13px] font-normal text-muted">옆으로 넘겨서 골라보세요</span>
         </h3>
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="flex gap-2.5 overflow-x-auto snap-x -mx-5 px-5 pb-1 [scrollbar-width:none]">
           {TEMPLATES.map((t) => {
             const on = draft.design.template === t.id;
             return (
@@ -79,7 +79,7 @@ export default function DesignStep() {
                 type="button"
                 aria-pressed={on}
                 onClick={() => dispatch({ type: "design", patch: { template: t.id, accent: t.accents[0].value, picked: true } })}
-                className={`relative rounded-xl p-2 pb-2.5 flex flex-col gap-1 text-left bg-surface border-2 transition-colors ${on ? "border-brand" : "border-line"}`}
+                className={`relative w-[140px] shrink-0 snap-start rounded-xl p-2 pb-2.5 flex flex-col gap-1 text-left bg-surface border-2 transition-colors ${on ? "border-brand" : "border-line"}`}
               >
                 <TemplateThumb id={t.id} accent={on ? draft.design.accent : t.accents[0].value} />
                 {t.id === rec ? <span className="absolute top-3.5 right-3.5 text-[11px] font-bold text-white bg-brand px-1.5 py-0.5 rounded">추천</span> : null}

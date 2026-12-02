@@ -68,10 +68,17 @@ test("사진으로 시작해서 PDF까지 (체험 모드)", async ({ page }) => 
   // 가격 수정 후 다시 저장
   await page.getByRole("link", { name: "메뉴·가격" }).click();
   await page.getByLabel("김치찌개 가격").fill("9900");
-  await page.getByRole("button", { name: "이대로 번역하기" }).click();
-  await page.getByRole("button", { name: "디자인 고르기" }).click();
-  await page.getByRole("button", { name: "이 디자인으로 완성하기" }).click();
+  // 이미 저장한 메뉴판은 번역·디자인을 거치지 않고 바로 저장
+  await page.getByRole("button", { name: "고친 내용 저장하기" }).click();
+  await expect(page).toHaveURL(/\/make\/done/);
   await expect(page.getByText(link)).toBeVisible();
+  await expect(page.getByText("링크 만드는 중")).toBeHidden();
+
+  // 서버에 저장된 값으로 다시 열어도 고친 가격이 그대로
+  await page.evaluate(() => localStorage.removeItem("hanjang:draft:v1"));
+  await page.goto(link);
+  await page.getByRole("link", { name: "메뉴·가격" }).click();
+  await expect(page.getByLabel("김치찌개 가격")).toHaveValue("9,900");
 
   // 처음 화면에 '내가 만든 메뉴판'이 보인다
   await page.goto("/");

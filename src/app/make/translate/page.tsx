@@ -180,9 +180,20 @@ export default function TranslateStep() {
 
       <BottomBar>
         {guessed ? <p className="text-[12.5px] text-muted text-center mb-2">&apos;AI 추정&apos; 표시는 고치거나 확인하면 사라져요</p> : null}
-        <Button className="w-full" disabled={!!missing} onClick={() => router.push("/make/design")}>
-          {missing ? `번역이 필요한 메뉴 ${missing}개` : "디자인 고르기"}
-        </Button>
+        {draft.savedId && !missing ? (
+          <div className="flex gap-2">
+            <Button variant="secondary" className="flex-1 !px-2" onClick={() => router.push("/make/design")}>
+              디자인 바꾸기
+            </Button>
+            <Button className="flex-[1.4] !px-2" onClick={() => router.push("/make/done")}>
+              저장하고 완성
+            </Button>
+          </div>
+        ) : (
+          <Button className="w-full" disabled={!!missing} onClick={() => router.push("/make/design")}>
+            {missing ? `번역이 필요한 메뉴 ${missing}개` : "디자인 고르기"}
+          </Button>
+        )}
       </BottomBar>
 
       {editing ? (

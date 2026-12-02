@@ -58,7 +58,8 @@ export default function ReviewStep() {
     dispatch({ type: "setCategories", categories: cleaned });
     const req = buildTranslateRequest(next);
     if (!req.items.length && !req.categories.length) {
-      router.push("/make/translate");
+      // 이미 완성한 메뉴판을 고치는 중이면 바로 완성 화면으로
+      router.push(draft.savedId ? "/make/done" : "/make/translate");
       return;
     }
     setBusy(true);
@@ -139,6 +140,11 @@ export default function ReviewStep() {
                     placeholder={`메뉴 이름${idx === 0 ? " (예: 김치찌개)" : ""}`}
                     maxLength={40}
                     enterKeyHint="next"
+                    onKeyDown={(e) => {
+                      if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                      e.preventDefault();
+                      document.getElementById(`price-${it.id}`)?.focus();
+                    }}
                     className="flex-1 min-w-0 bg-transparent outline-none font-medium placeholder:font-normal placeholder:text-faint placeholder:text-[14px]"
                   />
                   <Icon name="pencil" size={14} className="text-faint shrink-0" />
@@ -146,8 +152,17 @@ export default function ReviewStep() {
                 <label className="w-[108px] shrink-0 flex items-center gap-1">
                   <span className="sr-only-custom">{it.nameKo || "메뉴"} 가격</span>
                   <input
+                    id={`price-${it.id}`}
                     inputMode="numeric"
                     value={formatPrice(it.price)}
+                    onKeyDown={(e) => {
+                      if (e.key !== "Enter") return;
+                      e.preventDefault();
+                      const all = Array.from(document.querySelectorAll<HTMLInputElement>("input[data-name]"));
+                      const next = all[all.findIndex((x) => x.id === `name-${it.id}`) + 1];
+                      if (next) next.focus();
+                      else (e.target as HTMLInputElement).blur();
+                    }}
                     onChange={(e) =>
                       dispatch({ type: "updateItem", catId: cat.id, id: it.id, patch: { price: e.target.value.replace(/[^0-9]/g, "").slice(0, 8), issue: undefined } })
                     }
@@ -210,7 +225,7 @@ export default function ReviewStep() {
           <p className="text-[13px] text-muted text-center mb-2">가격이 비어 있는 메뉴 {noPrice}개는 가격 없이 들어가요</p>
         ) : null}
         <Button className="w-full" disabled={!named.length} onClick={proceed}>
-          {error ? "다시 시도하기" : "이대로 번역하기"}
+          {error ? "다시 시도하기" : draft.savedId && !buildTranslateRequest(draft).items.length && !buildTranslateRequest(draft).categories.length ? "고친 내용 저장하기" : "이대로 번역하기"}
         </Button>
       </BottomBar>
 
