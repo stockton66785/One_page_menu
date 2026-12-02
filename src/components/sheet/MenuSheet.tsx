@@ -3,7 +3,7 @@
 import "./sheet.css";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Category, Lang, MenuDoc, MenuItem } from "@/lib/types";
-import { SIZES, columnsFor } from "@/lib/templates";
+import { SIZES, columnOptions } from "@/lib/templates";
 import { TEMPLATE_IMPL, type SheetCtx } from "./templates";
 
 type Block =
@@ -36,9 +36,12 @@ function groupsOf(doc: MenuDoc): Group[] {
   });
 }
 
-export function ctxFor(doc: MenuDoc, langs: Lang[]): SheetCtx {
-  return { doc, langs, size: doc.design.size, accent: doc.design.accent, k: doc.design.size === "a5" ? 0.84 : 1 };
+export function ctxFor(doc: MenuDoc, langs: Lang[], fit = 1): SheetCtx {
+  return { doc, langs, size: doc.design.size, accent: doc.design.accent, k: (doc.design.size === "a5" ? 0.84 : 1) * fit };
 }
+
+/** 장 수를 줄일 수 있으면 조금씩 작게 (최소 글자 크기 12px는 지킴) */
+const FITS = [1, 0.93, 0.86];
 
 /** 측정된 높이로 페이지를 나눈다 */
 function paginate(groups: Group[], heights: Map<string, number>[], avail: { first: number; cont: number }[], cols: number, gap: number): LaidPage[] {
@@ -70,7 +73,7 @@ function paginate(groups: Group[], heights: Map<string, number>[], avail: { firs
         }
         columns.push(col);
       }
-      pages.push({ group: gi, first, columns });
+      pages.push({ group: gi, first, columns: cols > 1 ? balance(columns, h, gap, limit, cols) : columns });
       first = false;
       if (pages.length > 60) break; // 안전장치
     }
@@ -78,9 +81,59 @@ function paginate(groups: Group[], heights: Map<string, number>[], avail: { firs
   return pages;
 }
 
+/**
+ * 한 페이지 안의 블록을 단 높이가 비슷하도록 다시 나눈다.
+ * 분류가 시작되는 곳에서 나누는 것을 우선하고, 분류 제목이 단 맨 아래에 홀로 남지 않게 한다.
+ */
+function balance(columns: Block[][], h: Map<string, number>, gap: number, limit: number, cols: number): Block[][] {
+  const blocks = columns.flat();
+  const n = blocks.length;
+  if (n < 2) return columns;
+  const hs = blocks.map((b) => h.get(b.key) ?? 0);
+  const colH = (a: number, b: number) => {
+    let s = 0;
+    for (let i = a; i < b; i++) s += hs[i] + (i > a ? gap : 0);
+    return s;
+  };
+  // i번째 블록 앞에서 나눌 수 있는가 (분류 제목 바로 뒤에서는 못 나눔)
+  const canBreak = (i: number) => i > 0 && i < n && blocks[i - 1].kind !== "cat";
+  const penalty = (i: number) => (blocks[i].kind === "cat" ? 0 : 60);
+  let best: { cost: number; cuts: number[] } | null = null;
+  const consider = (cuts: number[]) => {
+    const bounds = [0, ...cuts, n];
+    let worst = 0;
+    for (let k = 0; k < bounds.length - 1; k++) {
+      const ch = colH(bounds[k], bounds[k + 1]);
+      if (ch > limit - 1) return;
+      worst = Math.max(worst, ch);
+    }
+    const cost = worst + cuts.reduce((s, c) => s + penalty(c), 0);
+    if (!best || cost < best.cost) best = { cost, cuts };
+  };
+  if (cols === 2) {
+    for (let i = 1; i < n; i++) if (canBreak(i)) consider([i]);
+  } else {
+    for (let i = 1; i < n; i++) {
+      if (!canBreak(i)) continue;
+      for (let j = i + 1; j < n; j++) if (canBreak(j)) consider([i, j]);
+      consider([i]);
+    }
+  }
+  // 나누지 않고 한 단에 다 들어가도 괜찮으면 그대로 (짧은 메뉴판)
+  consider([]);
+  if (!best) return columns;
+  const b = best as { cost: number; cuts: number[] };
+  const bounds = [0, ...b.cuts, n];
+  const out: Block[][] = [];
+  for (let k = 0; k < cols; k++) out.push(k < bounds.length - 1 ? blocks.slice(bounds[k], bounds[k + 1]) : []);
+  return out;
+}
+
 export interface SheetLayout {
   pages: LaidPage[];
   groups: Group[];
+  fit: number;
+  cols: number;
 }
 
 /**
@@ -92,7 +145,7 @@ export function useSheetLayout(doc: MenuDoc) {
   const groups = useMemo(() => groupsOf(doc), [doc]);
   const impl = TEMPLATE_IMPL[doc.design.template];
   const size = SIZES[doc.design.size];
-  const cols = columnsFor(doc.design.template, doc.design.size);
+  const colOpts = columnOptions(doc.design.template, doc.design.size);
   const measureRef = useRef<HTMLDivElement>(null);
   const [layout, setLayout] = useState<SheetLayout | null>(null);
   const [fontsTick, setFontsTick] = useState(0);
@@ -101,24 +154,33 @@ export function useSheetLayout(doc: MenuDoc) {
   const measure = useCallback(() => {
     const root = measureRef.current;
     if (!root) return;
-    const heights: Map<string, number>[] = [];
-    const avail: { first: number; cont: number }[] = [];
-    groups.forEach((g, gi) => {
-      const m = new Map<string, number>();
-      root.querySelectorAll<HTMLElement>(`[data-g="${gi}"] [data-block]`).forEach((el) => m.set(el.dataset.block!, el.getBoundingClientRect().height));
-      heights.push(m);
-      const f = root.querySelector<HTMLElement>(`[data-probe="${gi}-first"]`);
-      const c = root.querySelector<HTMLElement>(`[data-probe="${gi}-cont"]`);
-      const padTop = (el: HTMLElement | null) => (el ? parseFloat(getComputedStyle(el).paddingTop) || 0 : 0);
-      avail.push({
-        first: (f?.getBoundingClientRect().height ?? size.h) - padTop(f) - sizePad(impl, ctxFor(doc, g.langs)),
-        cont: (c?.getBoundingClientRect().height ?? size.h) - padTop(c) - sizePad(impl, ctxFor(doc, g.langs)),
+    let chosen: SheetLayout | null = null;
+    outer: for (const cols of colOpts) for (const fit of FITS) {
+      const heights: Map<string, number>[] = [];
+      const avail: { first: number; cont: number }[] = [];
+      groups.forEach((g, gi) => {
+        const scope = root.querySelector<HTMLElement>(`[data-g="${gi}"][data-fit="${fit}"][data-cols="${cols}"]`);
+        const m = new Map<string, number>();
+        scope?.querySelectorAll<HTMLElement>("[data-block]").forEach((el) => m.set(el.dataset.block!, el.getBoundingClientRect().height));
+        heights.push(m);
+        const f = scope?.querySelector<HTMLElement>(`[data-probe="first"]`) ?? null;
+        const c = scope?.querySelector<HTMLElement>(`[data-probe="cont"]`) ?? null;
+        const padTop = (el: HTMLElement | null) => (el ? parseFloat(getComputedStyle(el).paddingTop) || 0 : 0);
+        const ctx = ctxFor(doc, g.langs, fit);
+        avail.push({
+          first: (f?.getBoundingClientRect().height ?? size.h) - padTop(f) - sizePad(impl, ctx),
+          cont: (c?.getBoundingClientRect().height ?? size.h) - padTop(c) - sizePad(impl, ctx),
+        });
       });
-    });
-    const gap = impl.blockGap(ctxFor(doc, groups[0]?.langs ?? doc.langs));
-    setLayout({ pages: paginate(groups, heights, avail, cols, gap), groups });
+      const gap = impl.blockGap(ctxFor(doc, groups[0]?.langs ?? doc.langs, fit));
+      const pages = paginate(groups, heights, avail, cols, gap);
+      if (!chosen || pages.length < chosen.pages.length) chosen = { pages, groups, fit, cols };
+      // 각 언어 묶음이 한 장씩이면 더 줄일 필요 없음
+      if (pages.length <= groups.length) break outer;
+    }
+    setLayout(chosen);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [docKey, cols]);
+  }, [docKey, colOpts.join()]);
 
   useLayoutEffect(() => {
     measure();
@@ -136,7 +198,7 @@ export function useSheetLayout(doc: MenuDoc) {
     };
   }, [docKey]);
 
-  const colWidthStyle = (ctx: SheetCtx): React.CSSProperties => ({
+  const colWidthStyle = (ctx: SheetCtx, cols: number): React.CSSProperties => ({
     display: "grid",
     gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
     columnGap: impl.colGap(ctx),
@@ -144,7 +206,7 @@ export function useSheetLayout(doc: MenuDoc) {
   });
 
   const renderColumns = (ctx: SheetCtx, columns: Block[][]) => (
-    <div style={colWidthStyle(ctx)}>
+    <div style={colWidthStyle(ctx, columns.length)}>
       {columns.map((col, ci) => (
         <div key={ci} style={{ display: "flex", flexDirection: "column", gap: impl.blockGap(ctx), padding: impl.colPad?.(ctx), minWidth: 0 }}>
           {col.map((b) => (b.kind === "cat" ? <impl.Cat key={b.key} ctx={ctx} cat={b.cat} first={b.first} /> : <impl.Item key={b.key} ctx={ctx} item={b.item} index={b.index} />))}
@@ -154,7 +216,7 @@ export function useSheetLayout(doc: MenuDoc) {
   );
 
   const renderPage = (p: LaidPage, pageNo: number, pageCount: number) => {
-    const ctx = ctxFor(doc, groups[p.group].langs);
+    const ctx = ctxFor(doc, groups[p.group].langs, layout?.fit ?? 1);
     return (
       <div className={`sheet ${impl.className}`} style={{ width: size.w, height: size.h }} lang="ko">
         <impl.Page ctx={ctx} first={p.first} pageNo={pageNo} pageCount={pageCount}>
@@ -164,36 +226,38 @@ export function useSheetLayout(doc: MenuDoc) {
     );
   };
 
-  /** 화면 밖에 그리는 측정용 요소 */
+  /** 화면 밖에 그리는 측정용 요소 (배율별로 하나씩) */
   const measureLayer = (
     <div ref={measureRef} aria-hidden="true" style={{ position: "fixed", left: -20000, top: 0, visibility: "hidden", pointerEvents: "none" }}>
-      {groups.map((g, gi) => {
-        const ctx = ctxFor(doc, g.langs);
-        return (
-          <div key={gi} data-g={gi}>
-            {(["first", "cont"] as const).map((kind) => (
-              <div key={kind} className={`sheet ${impl.className}`} style={{ width: size.w, height: size.h }}>
-                <impl.Page ctx={ctx} first={kind === "first"} pageNo={1} pageCount={2} contentRef={(el: HTMLDivElement | null) => el?.setAttribute("data-probe", `${gi}-${kind}`)}>
-                  {null}
+      {colOpts.flatMap((cols) => FITS.flatMap((fit) =>
+        groups.map((g, gi) => {
+          const ctx = ctxFor(doc, g.langs, fit);
+          return (
+            <div key={`${cols}-${fit}-${gi}`} data-g={gi} data-fit={fit} data-cols={cols}>
+              {(["first", "cont"] as const).map((kind) => (
+                <div key={kind} className={`sheet ${impl.className}`} style={{ width: size.w, height: size.h }}>
+                  <impl.Page ctx={ctx} first={kind === "first"} pageNo={1} pageCount={2} contentRef={(el: HTMLDivElement | null) => el?.setAttribute("data-probe", kind)}>
+                    {null}
+                  </impl.Page>
+                </div>
+              ))}
+              <div className={`sheet ${impl.className}`} style={{ width: size.w, height: "auto", overflow: "visible" }}>
+                <impl.Page ctx={ctx} first pageNo={1} pageCount={1}>
+                  <div style={colWidthStyle(ctx, cols)}>
+                    <div style={{ display: "flex", flexDirection: "column", padding: impl.colPad?.(ctx), minWidth: 0 }}>
+                      {g.blocks.map((b) => (
+                        <div key={b.key} data-block={b.key} style={{ display: "flow-root" }}>
+                          {b.kind === "cat" ? <impl.Cat ctx={ctx} cat={b.cat} first={b.first} /> : <impl.Item ctx={ctx} item={b.item} index={b.index} />}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 </impl.Page>
               </div>
-            ))}
-            <div className={`sheet ${impl.className}`} style={{ width: size.w, height: "auto", overflow: "visible" }}>
-              <impl.Page ctx={ctx} first pageNo={1} pageCount={1}>
-                <div style={colWidthStyle(ctx)}>
-                  <div style={{ display: "flex", flexDirection: "column", padding: impl.colPad?.(ctx), minWidth: 0 }}>
-                    {g.blocks.map((b) => (
-                      <div key={b.key} data-block={b.key} style={{ display: "flow-root" }}>
-                        {b.kind === "cat" ? <impl.Cat ctx={ctx} cat={b.cat} first={b.first} /> : <impl.Item ctx={ctx} item={b.item} index={b.index} />}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </impl.Page>
             </div>
-          </div>
-        );
-      })}
+          );
+        }),
+      ))}
     </div>
   );
 

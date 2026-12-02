@@ -69,13 +69,15 @@ export const SIZES: Record<SheetSize, { w: number; h: number; label: string; sub
   a5: { w: 559, h: 794, label: "테이블용", sub: "A5" },
 };
 
-/** 템플릿·크기별 단(column) 수 */
-export function columnsFor(template: TemplateId, size: SheetSize): number {
-  if (size === "a5") return 1;
-  if (size === "a4l") return template === "cafe" ? 2 : 3;
-  // A4 세로
-  if (template === "pocha" || template === "cafe") return 1;
-  return 2;
+/**
+ * 템플릿·크기별 단(column) 수 후보. 첫 번째가 기본이고,
+ * 메뉴가 많아 장 수가 늘어나면 뒤의 후보(단을 늘림)로 바꿔서 장 수를 줄인다.
+ */
+export function columnOptions(template: TemplateId, size: SheetSize): number[] {
+  if (size === "a5") return template === "bunsik" || template === "nopo" ? [1] : [1];
+  if (size === "a4l") return template === "nopo" || template === "bunsik" ? [3] : [2, 3];
+  if (template === "pocha" || template === "cafe") return [1, 2];
+  return [2];
 }
 
 const KEYWORDS: Record<Exclude<TemplateId, "nopo">, string[]> = {

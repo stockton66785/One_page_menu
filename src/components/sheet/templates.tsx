@@ -54,9 +54,11 @@ function allergyLine(c: SheetCtx, item: MenuItem) {
     </span>
   ));
 }
-function joinNodes(nodes: React.ReactNode[] | null, sep: React.ReactNode) {
-  if (!nodes) return null;
-  return nodes.flatMap((n, i) => (i ? [<span key={`s${i}`}>{sep}</span>, n] : [n]));
+/** 알레르기 표시: 언어마다 한 줄씩 */
+function Allergy({ c, item, color }: { c: SheetCtx; item: MenuItem; color: string }) {
+  const lines = allergyLine(c, item);
+  if (!lines) return null;
+  return <div style={{ display: "flex", flexDirection: "column", fontSize: 12, lineHeight: 1.45, color, marginTop: 1 }}>{lines}</div>;
 }
 function Notes({ c, style, lineStyle }: { c: SheetCtx; style?: React.CSSProperties; lineStyle?: React.CSSProperties }) {
   const lines: { lang: string; text: string }[] = [];
@@ -148,7 +150,7 @@ const nopo: TemplateImpl = {
           {item.tr[c.langs[0]]!.desc}
         </span>
       ) : null}
-      {allergyLine(c, item) ? <span style={{ fontSize: 12, color: "#5E4F3F", lineHeight: 1.45 }}>{joinNodes(allergyLine(c, item), " · ")}</span> : null}
+      <Allergy c={c} item={item} color="#5E4F3F" />
     </div>
   ),
 };
@@ -215,17 +217,30 @@ const pocha: TemplateImpl = {
             </span>
           ) : null}
         </div>
-        {c.langs.map((l, i) => (
-          <span key={l} lang={l} style={{ fontSize: fs(c, i === 0 ? 15 : 14), color: i === 0 ? "#D6D2C9" : "#BDB9B0", lineHeight: 1.4 }}>
-            {trName(item, l)}
+        {c.langs.length <= 2 ? (
+          <span style={{ fontSize: fs(c, 15), lineHeight: 1.4 }}>
+            {c.langs.map((l, i) => (
+              <span key={l}>
+                {i ? <span style={{ color: "#6E6B64" }}> · </span> : null}
+                <span lang={l} style={{ color: i === 0 ? "#D6D2C9" : "#BDB9B0", fontSize: i ? fs(c, 14) : undefined }}>
+                  {trName(item, l)}
+                </span>
+              </span>
+            ))}
           </span>
-        ))}
+        ) : (
+          c.langs.map((l, i) => (
+            <span key={l} lang={l} style={{ fontSize: fs(c, i === 0 ? 15 : 14), color: i === 0 ? "#D6D2C9" : "#BDB9B0", lineHeight: 1.4 }}>
+              {trName(item, l)}
+            </span>
+          ))
+        )}
         {showDesc(c) && item.tr[c.langs[0]]?.desc ? (
           <span lang={c.langs[0]} style={{ fontSize: fs(c, 12.5), color: "#A9A59C", lineHeight: 1.45 }}>
             {item.tr[c.langs[0]]!.desc}
           </span>
         ) : null}
-        {allergyLine(c, item) ? <span style={{ fontSize: 12, color: "#A9A59C", lineHeight: 1.45 }}>{joinNodes(allergyLine(c, item), " · ")}</span> : null}
+        <Allergy c={c} item={item} color="#A9A59C" />
       </div>
       {item.price ? (
         <span className="display" style={{ fontSize: fs(c, 26), whiteSpace: "nowrap" }}>
@@ -252,7 +267,7 @@ const cafe: TemplateImpl = {
   blockGap: () => 0,
   Page: (p) => {
     const c = p.ctx;
-    const side = c.size === "a4p" ? 104 : 64;
+    const side = 72;
     return (
       <>
         <div style={{ position: "absolute", inset: 0, background: "#FBFAF6" }} />
@@ -265,6 +280,7 @@ const cafe: TemplateImpl = {
                 {["Menu", ...menuWords(c).filter((w) => w !== "MENU")].join(" · ")}
               </span>
               <span style={{ width: 56, height: 1, background: "#2A2A28", marginTop: sp(c, 4) }} />
+              <span style={{ fontSize: 12, color: "#6A6A63" }}>{priceNote(c)}</span>
             </header>
           ) : (
             <header style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
@@ -277,7 +293,6 @@ const cafe: TemplateImpl = {
           </div>
           <footer style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, textAlign: "center" }}>
             <span style={{ width: 56, height: 1, background: "#2A2A28" }} />
-            <span style={{ fontSize: 12, color: "#6A6A63" }}>{priceNote(c)}</span>
             <Notes c={c} lineStyle={{ fontSize: 12, lineHeight: 1.55, color: "#6A6A63" }} />
           </footer>
           <PageNo p={p} color="#6A6A63" />
@@ -303,13 +318,19 @@ const cafe: TemplateImpl = {
     return (
       <div style={{ padding: `${sp(c, 6)}px 0`, display: "flex", flexDirection: "column", gap: 1 }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-          <span style={{ fontSize: fs(c, 17), fontWeight: 500, whiteSpace: "nowrap" }}>{item.nameKo}</span>
-          <span lang={l0} className={l0 === "en" ? "latin" : undefined} style={{ fontSize: fs(c, l0 === "en" ? 17.5 : 13.5), color: "#4A4A45", minWidth: 0 }}>
-            {trName(item, l0)}
-          </span>
-          {item.spicy ? <span style={{ fontSize: 12, color: c.accent, whiteSpace: "nowrap" }}>· {SHEET_TEXT[l0].spicy}</span> : null}
+          <span style={{ fontSize: fs(c, 17), fontWeight: 500 }}>{item.nameKo}</span>
           <span style={{ flex: 1, minWidth: 16, borderBottom: "1px dotted #A8A79E", transform: "translateY(-4px)" }} />
           {item.price ? <span style={{ fontSize: fs(c, 16), fontWeight: 400, whiteSpace: "nowrap" }}>{formatPrice(item.price)}</span> : null}
+        </div>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
+          <span lang={l0} className={l0 === "en" ? "latin" : undefined} style={{ fontSize: fs(c, l0 === "en" ? 17 : 13.5), color: "#4A4A45", lineHeight: 1.3 }}>
+            {trName(item, l0)}
+          </span>
+          {item.spicy ? (
+            <span style={{ fontSize: 12, color: c.accent, border: `1px solid ${c.accent}`, borderRadius: 999, padding: "0 7px", lineHeight: 1.5 }}>
+              {c.langs.map((x) => SHEET_TEXT[x].spicy).filter((v, j, a) => a.indexOf(v) === j).join(" · ")}
+            </span>
+          ) : null}
         </div>
         {rest.map((l) => (
           <span key={l} lang={l} style={{ fontSize: fs(c, 13), color: "#6A6A63", lineHeight: 1.45 }}>
@@ -321,7 +342,7 @@ const cafe: TemplateImpl = {
             {item.tr[l0]!.desc}
           </span>
         ) : null}
-        {allergyLine(c, item) ? <span style={{ fontSize: 12, color: "#6A6A63", lineHeight: 1.45 }}>{joinNodes(allergyLine(c, item), " · ")}</span> : null}
+        <Allergy c={c} item={item} color="#6A6A63" />
       </div>
     );
   },
@@ -331,7 +352,7 @@ const cafe: TemplateImpl = {
 const bunsik: TemplateImpl = {
   className: "t-bunsik",
   colGap: (c) => sp(c, 28),
-  blockGap: (c) => sp(c, 22),
+  blockGap: (c) => sp(c, 16),
   colPad: (c) => `${sp(c, 14)}px ${sp(c, 12)}px 0 0`,
   Page: (p) => {
     const c = p.ctx;
@@ -342,7 +363,7 @@ const bunsik: TemplateImpl = {
           {p.first ? (
             <header style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: sp(c, 8) }}>
               <span style={{ background: "#111", color: c.accent, fontSize: fs(c, 16), padding: "5px 14px", borderRadius: 999, transform: "rotate(-2deg)" }}>{menuWords(c).join(" · ")}</span>
-              <h1 style={{ margin: 0, fontSize: fs(c, 76), fontWeight: 400, lineHeight: 1.08, letterSpacing: -2 }}>{title(c)}</h1>
+              <h1 style={{ margin: 0, fontSize: fs(c, 64), fontWeight: 400, lineHeight: 1.08, letterSpacing: -2 }}>{title(c)}</h1>
               <span style={{ fontSize: fs(c, 15) }}>{priceNote(c)}</span>
             </header>
           ) : (
@@ -378,13 +399,20 @@ const bunsik: TemplateImpl = {
         border: "3px solid #111",
         borderRadius: 16,
         boxShadow: "5px 5px 0 #111",
-        padding: `${sp(c, 14)}px ${item.price ? sp(c, 62) : sp(c, 16)}px ${sp(c, 14)}px ${sp(c, 16)}px`,
+        padding: `${sp(c, 11)}px ${item.price ? sp(c, 58) : sp(c, 16)}px ${sp(c, 12)}px ${sp(c, 16)}px`,
         display: "flex",
         flexDirection: "column",
         gap: 2,
       }}
     >
-      <span style={{ fontSize: fs(c, 27), lineHeight: 1.15 }}>{item.nameKo}</span>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        <span style={{ fontSize: fs(c, 26), lineHeight: 1.15 }}>{item.nameKo}</span>
+        {item.spicy ? (
+          <span style={{ fontSize: 12.5, background: "#E03131", color: "#fff", padding: "1px 9px", borderRadius: 999, lineHeight: 1.5 }}>
+            {c.langs.map((x) => SHEET_TEXT[x].spicy).filter((v, j, a) => a.indexOf(v) === j).join(" · ")}
+          </span>
+        ) : null}
+      </div>
       {c.langs.map((l, i) => (
         <span key={l} lang={l} style={{ fontSize: fs(c, i === 0 ? 15 : 14), lineHeight: 1.35 }}>
           {trName(item, l)}
@@ -395,25 +423,20 @@ const bunsik: TemplateImpl = {
           {item.tr[c.langs[0]]!.desc}
         </span>
       ) : null}
-      {allergyLine(c, item) ? <span style={{ fontSize: 12, lineHeight: 1.4, color: "#333" }}>{joinNodes(allergyLine(c, item), " · ")}</span> : null}
-      {item.spicy ? (
-        <span style={{ alignSelf: "flex-start", marginTop: 4, fontSize: 13, background: "#E03131", color: "#fff", padding: "1px 10px", borderRadius: 999 }}>
-          {c.langs.map((x) => SHEET_TEXT[x].spicy).filter((v, j, a) => a.indexOf(v) === j).join(" · ")}
-        </span>
-      ) : null}
+      <Allergy c={c} item={item} color="#333" />
       {item.price ? (
         <span
           style={{
             position: "absolute",
             top: -sp(c, 14),
             right: -sp(c, 12),
-            width: sp(c, 68),
-            height: sp(c, 68),
+            width: sp(c, 60),
+            height: sp(c, 60),
             borderRadius: "50%",
             background: "#E03131",
             border: "3px solid #111",
             color: "#fff",
-            fontSize: fs(c, item.price.length > 5 ? 14 : 16),
+            fontSize: fs(c, item.price.length > 5 ? 13 : 15),
             display: "flex",
             alignItems: "center",
             justifyContent: "center",

@@ -26,6 +26,7 @@
   --font-sans: "Noto Sans KR", system-ui, -apple-system, sans-serif;
 }
 
+@layer base {
 html {
   -webkit-text-size-adjust: 100%;
   background: var(--color-bg);
@@ -66,6 +67,8 @@ textarea {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
 }
 
 @keyframes spin {
