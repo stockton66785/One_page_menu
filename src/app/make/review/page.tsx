@@ -51,7 +51,7 @@ export default function ReviewStep() {
     setError(null);
     // 이름 없는 빈 줄과 빈 분류는 정리
     const cleaned = draft.categories
-      .map((c) => ({ ...c, items: c.items.filter((i) => i.nameKo.trim()) }))
+      .map((c) => ({ ...c, nameKo: c.nameKo.trim() || "메뉴", items: c.items.filter((i) => i.nameKo.trim()) }))
       .filter((c) => c.items.length);
     if (!cleaned.length) return;
     const next = { ...draft, categories: cleaned };
@@ -106,6 +106,7 @@ export default function ReviewStep() {
             <label className="flex-1 min-w-0 flex items-center gap-1.5 h-11 rounded-lg px-2 -mx-2 hover:bg-line/40 focus-within:bg-surface focus-within:ring-2 focus-within:ring-brand cursor-text">
               <span className="sr-only-custom">분류 이름</span>
               <input
+                data-cat-name
                 value={cat.nameKo}
                 onChange={(e) => dispatch({ type: "updateCategory", id: cat.id, patch: { nameKo: e.target.value } })}
                 placeholder="분류 이름 (예: 식사)"
@@ -203,7 +204,12 @@ export default function ReviewStep() {
           type="button"
           onClick={() => {
             dispatch({ type: "addCategory" });
-            setTimeout(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" }), 30);
+            setTimeout(() => {
+              const cats = document.querySelectorAll<HTMLInputElement>("input[data-cat-name]");
+              const last = cats[cats.length - 1];
+              last?.focus();
+              last?.scrollIntoView({ block: "center", behavior: "smooth" });
+            }, 30);
           }}
           className="w-full h-12 rounded-xl bg-surface border border-line text-[15px] font-medium flex items-center justify-center gap-1.5"
         >

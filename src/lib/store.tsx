@@ -80,7 +80,7 @@ function reducer(d: Draft, a: Action): Draft {
     case "updateCategory":
       return touch({ categories: d.categories.map((c) => (c.id === a.id ? { ...c, ...a.patch } : c)) });
     case "addCategory":
-      return touch({ categories: [...d.categories, newCategory("새 분류")] });
+      return touch({ categories: [...d.categories, newCategory("")] });
     case "deleteCategory":
       return touch({ categories: d.categories.filter((c) => c.id !== a.id) });
     case "updateItem":

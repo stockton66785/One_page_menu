@@ -210,6 +210,7 @@ export default function DoneStep() {
           type="button"
           className="min-h-11 text-[14px] text-muted underline underline-offset-4"
           onClick={() => {
+            if (save !== "saved" && !window.confirm("이 메뉴판의 수정 링크가 아직 만들어지지 않았어요. 그래도 새로 만들까요? (PDF를 받아두셨다면 괜찮아요)")) return;
             dispatch({ type: "reset" });
             router.push("/");
           }}
