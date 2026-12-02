@@ -1,0 +1,134 @@
+/* 메뉴판 템플릿 전용 글꼴 — 미리보기·인쇄 화면에서만 불러온다 */
+@import "@fontsource/noto-serif-kr/400.css";
+@import "@fontsource/noto-serif-kr/500.css";
+@import "@fontsource/noto-serif-kr/700.css";
+@import "@fontsource/noto-serif-kr/900.css";
+@import "@fontsource/noto-serif-jp/400.css";
+@import "@fontsource/noto-serif-jp/500.css";
+@import "@fontsource/noto-serif-jp/700.css";
+@import "@fontsource/noto-serif-sc/400.css";
+@import "@fontsource/noto-serif-sc/700.css";
+@import "@fontsource/noto-serif-tc/400.css";
+@import "@fontsource/noto-serif-tc/700.css";
+@import "@fontsource/noto-sans-kr/300.css";
+@import "@fontsource/noto-sans-kr/900.css";
+@import "@fontsource/noto-sans-jp/300.css";
+@import "@fontsource/noto-sans-jp/400.css";
+@import "@fontsource/noto-sans-jp/700.css";
+@import "@fontsource/noto-sans-sc/300.css";
+@import "@fontsource/noto-sans-sc/400.css";
+@import "@fontsource/noto-sans-sc/700.css";
+@import "@fontsource/noto-sans-tc/300.css";
+@import "@fontsource/noto-sans-tc/400.css";
+@import "@fontsource/noto-sans-tc/700.css";
+@import "@fontsource/black-han-sans/400.css";
+@import "@fontsource/jua/400.css";
+@import "@fontsource/kosugi-maru/400.css";
+@import "@fontsource/cormorant-garamond/500.css";
+@import "@fontsource/cormorant-garamond/400-italic.css";
+@import "@fontsource/cormorant-garamond/500-italic.css";
+
+.sheet {
+  position: relative;
+  box-sizing: border-box;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.sheet * {
+  box-sizing: border-box;
+}
+
+/* 노포·한식 */
+.t-nopo {
+  font-family: "Noto Serif KR", "Noto Serif JP", serif;
+}
+.t-nopo :lang(ja) {
+  font-family: "Noto Serif JP", "Noto Serif KR", serif;
+}
+.t-nopo :lang(zh-Hans) {
+  font-family: "Noto Serif SC", "Noto Serif KR", serif;
+}
+.t-nopo :lang(zh-Hant) {
+  font-family: "Noto Serif TC", "Noto Serif KR", serif;
+}
+
+/* 포차·술집 */
+.t-pocha {
+  font-family: "Noto Sans KR", "Noto Sans JP", sans-serif;
+}
+.t-pocha .display {
+  font-family: "Black Han Sans", "Noto Sans KR", sans-serif;
+  font-weight: 400;
+}
+.t-pocha :lang(ja) {
+  font-family: "Noto Sans JP", "Noto Sans KR", sans-serif;
+}
+.t-pocha :lang(zh-Hans) {
+  font-family: "Noto Sans SC", "Noto Sans KR", sans-serif;
+}
+.t-pocha :lang(zh-Hant) {
+  font-family: "Noto Sans TC", "Noto Sans KR", sans-serif;
+}
+
+/* 카페·디저트 */
+.t-cafe {
+  font-family: "Noto Sans KR", "Noto Sans JP", sans-serif;
+  font-weight: 300;
+}
+.t-cafe .serif-it,
+.t-cafe :lang(en).latin {
+  font-family: "Cormorant Garamond", "Noto Serif KR", serif;
+  font-style: italic;
+}
+.t-cafe :lang(ja) {
+  font-family: "Noto Sans JP", "Noto Sans KR", sans-serif;
+}
+.t-cafe :lang(zh-Hans) {
+  font-family: "Noto Sans SC", "Noto Sans KR", sans-serif;
+}
+.t-cafe :lang(zh-Hant) {
+  font-family: "Noto Sans TC", "Noto Sans KR", sans-serif;
+}
+
+/* 분식·캐주얼 */
+.t-bunsik {
+  font-family: "Jua", "Kosugi Maru", "Noto Sans KR", sans-serif;
+}
+.t-bunsik :lang(ja) {
+  font-family: "Kosugi Maru", "Jua", sans-serif;
+}
+.t-bunsik :lang(zh-Hans) {
+  font-family: "Noto Sans SC", "Jua", sans-serif;
+  font-weight: 700;
+}
+.t-bunsik :lang(zh-Hant) {
+  font-family: "Noto Sans TC", "Jua", sans-serif;
+  font-weight: 700;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    margin: 0 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-page {
+    break-after: page;
+    page-break-after: always;
+    margin: 0 !important;
+    box-shadow: none !important;
+  }
+  .print-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}

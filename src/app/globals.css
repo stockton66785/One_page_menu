@@ -1,26 +1,108 @@
 @import "tailwindcss";
+@import "@fontsource/noto-sans-kr/400.css";
+@import "@fontsource/noto-sans-kr/500.css";
+@import "@fontsource/noto-sans-kr/700.css";
+@import "@fontsource/noto-sans-kr/800.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-bg: #f5f6f3;
+  --color-surface: #ffffff;
+  --color-ink: #16181a;
+  --color-ink-2: #3d4247;
+  --color-muted: #5b6168;
+  --color-faint: #8a9097;
+  --color-line: #e3e5e1;
+  --color-line-strong: #d3d7d2;
+  --color-field: #f5f6f3;
+  --color-brand: #1e6b52;
+  --color-brand-dark: #14503d;
+  --color-brand-soft: #e6f0ec;
+  --color-warn-bg: #fff4e5;
+  --color-warn-line: #f2d3a8;
+  --color-warn-ink: #6b3a06;
+  --color-warn-strong: #8a4b08;
+  --color-warn-field: #e0a458;
+  --color-danger: #b42318;
+  --font-sans: "Noto Sans KR", system-ui, -apple-system, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  -webkit-text-size-adjust: 100%;
+  background: var(--color-bg);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+input,
+textarea,
+select,
+button {
+  font: inherit;
+  color: inherit;
+}
+
+/* iOS에서 입력칸 확대 방지: 16px 이상 */
+input,
+textarea {
+  font-size: 16px;
+}
+
+.sr-only-custom {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.sheet-rise {
+  animation: rise 0.22s ease-out;
+}
+
+.fade-in {
+  animation: fade 0.2s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-rise,
+  .fade-in {
+    animation: none;
+  }
 }
