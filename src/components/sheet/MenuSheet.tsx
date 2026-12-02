@@ -146,6 +146,7 @@ export function useSheetLayout(doc: MenuDoc) {
   const impl = TEMPLATE_IMPL[doc.design.template];
   const size = SIZES[doc.design.size];
   const colOpts = columnOptions(doc.design.template, doc.design.size);
+  const colKey = colOpts.join();
   const measureRef = useRef<HTMLDivElement>(null);
   const [layout, setLayout] = useState<SheetLayout | null>(null);
   const [fontsTick, setFontsTick] = useState(0);
@@ -180,7 +181,7 @@ export function useSheetLayout(doc: MenuDoc) {
     }
     setLayout(chosen);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [docKey, colOpts.join()]);
+  }, [docKey, colKey]);
 
   useLayoutEffect(() => {
     measure();
