@@ -1,5 +1,5 @@
 import { getBrowser } from "@/lib/server/browser";
-import { fail } from "@/lib/server/guard";
+import { RENDER_LIMIT_MESSAGE, allowAi, fail } from "@/lib/server/guard";
 import { sanitizeDoc } from "@/lib/validate";
 import { SIZES } from "@/lib/templates";
 
@@ -14,6 +14,8 @@ export async function POST(req: Request) {
   }
   const doc = sanitizeDoc(body.doc);
   if (!doc || !doc.categories.length) return fail(400, "bad_doc", "메뉴판 내용이 올바르지 않아요.");
+  const gate = await allowAi(req, "render");
+  if (!gate.ok) return fail(429, "rate_limited", RENDER_LIMIT_MESSAGE);
   const format = body.format === "png" ? "png" : "pdf";
   const size = SIZES[doc.design.size];
   const origin = process.env.RENDER_ORIGIN || new URL(req.url).origin;
