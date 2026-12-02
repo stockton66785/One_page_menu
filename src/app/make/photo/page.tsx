@@ -130,7 +130,9 @@ export default function PhotoStep() {
             글씨가 잘 보이게, 그림자 없이 정면에서 찍으면 더 정확하게 읽어요.
           </Banner>
         ) : (
-          <p className="text-[13px] text-muted">사진이 없으면 다음 화면에서 메뉴를 직접 입력할 수 있어요.</p>
+          <p className="text-[13px] text-muted">
+            {draft.categories.length ? "새 사진을 올리면 메뉴를 다시 읽어와요. 지금 메뉴를 고치려면 아래 '다음'을 눌러주세요." : "사진이 없으면 다음 화면에서 메뉴를 직접 입력할 수 있어요."}
+          </p>
         )}
         <input ref={albumRef} type="file" accept="image/*" multiple className="sr-only-custom" tabIndex={-1} aria-hidden="true" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
         <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="sr-only-custom" tabIndex={-1} aria-hidden="true" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
@@ -210,8 +212,14 @@ export default function PhotoStep() {
           </Button>
         ) : (
           <Button className="w-full" disabled={noLang} onClick={startManual}>
-            <Icon name="keyboard" />
-            메뉴 직접 입력하기
+            {draft.categories.length ? (
+              "다음: 메뉴 확인"
+            ) : (
+              <>
+                <Icon name="keyboard" />
+                메뉴 직접 입력하기
+              </>
+            )}
           </Button>
         )}
       </BottomBar>

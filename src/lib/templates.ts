@@ -98,6 +98,6 @@ export function recommendTemplate(categories: Category[]): TemplateId {
   const total = categories.reduce((n, c) => n + c.items.length, 0) || 1;
   const best = (Object.entries(scores) as [TemplateId, number][]).sort((a, b) => b[1] - a[1])[0];
   // 메뉴의 3분의 1 이상이 해당 분위기 키워드와 맞을 때만 추천을 바꾼다
-  if (best[1] >= Math.max(2, total / 3)) return best[0];
+  if (best[1] >= Math.max(1, total / 3)) return best[0];
   return "nopo";
 }

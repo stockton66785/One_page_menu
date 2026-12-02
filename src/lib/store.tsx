@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useState } from "react";
 import type { AllergenCode, Category, Design, Draft, ItemTranslation, Lang, MenuItem, Step } from "./types";
 import { templateMeta } from "./templates";
 
@@ -140,7 +140,6 @@ export function DraftProvider({ children }: { children: React.ReactNode }) {
   const [draft, dispatch] = useReducer(reducer, undefined, emptyDraft);
   const [hydrated, setHydrated] = useState(false);
   const [photos, setPhotos] = useState<string[]>([]);
-  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     try {
@@ -159,14 +158,12 @@ export function DraftProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!hydrated) return;
-    if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => {
-      try {
-        localStorage.setItem(KEY, JSON.stringify(draft));
-      } catch {
-        /* 무시 */
-      }
-    }, 300);
+    // 바로 저장 (화면을 곧바로 떠나도 잃지 않게)
+    try {
+      localStorage.setItem(KEY, JSON.stringify(draft));
+    } catch {
+      /* 저장 공간이 없으면 무시 */
+    }
   }, [draft, hydrated]);
 
   const value = useMemo(() => ({ draft, hydrated, dispatch, photos, setPhotos }), [draft, hydrated, photos]);
