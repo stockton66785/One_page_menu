@@ -1,5 +1,5 @@
-import { aiEnabled, translateBatch, type TranslatedItem } from "@/lib/server/ai";
-import { LIMIT_MESSAGE, allowAi, fail } from "@/lib/server/guard";
+import { AiQuotaError, aiEnabled, aiProvider, translateBatch, type TranslatedItem } from "@/lib/server/ai";
+import { AI_QUOTA_MESSAGE, LIMIT_MESSAGE, allowAi, fail } from "@/lib/server/guard";
 import { store } from "@/lib/server/db";
 import { CATEGORY_DICT, DISH_DICT } from "@/lib/dictionary";
 import { romanize } from "@/lib/romanize";
@@ -98,11 +98,27 @@ export async function POST(req: Request) {
   if (!gate.ok) return fail(429, "rate_limited", LIMIT_MESSAGE);
 
   // 3) AI 번역 (메뉴가 많으면 나눠서 동시에)
+  // Gemini 무료 요금제는 분당 요청 수가 적어서 크게 묶어 차례로 보낸다
+  const gemini = aiProvider() === "gemini";
+  const size = gemini ? 60 : BATCH;
   const batches: ReqItem[][] = [];
-  for (let i = 0; i < todoItems.length; i += BATCH) batches.push(todoItems.slice(i, i + BATCH));
+  for (let i = 0; i < todoItems.length; i += size) batches.push(todoItems.slice(i, i + size));
   if (!batches.length) batches.push([]);
   const toCache: Record<string, unknown> = {};
-  const settled = await Promise.allSettled(batches.map((b, i) => translateBatch(langs, i === 0 ? todoCats : [], b)));
+  let settled: PromiseSettledResult<Awaited<ReturnType<typeof translateBatch>>>[];
+  if (gemini) {
+    settled = [];
+    for (const [i, b] of batches.entries()) {
+      settled.push(
+        await translateBatch(langs, i === 0 ? todoCats : [], b).then(
+          (value) => ({ status: "fulfilled" as const, value }),
+          (reason) => ({ status: "rejected" as const, reason }),
+        ),
+      );
+    }
+  } else {
+    settled = await Promise.allSettled(batches.map((b, i) => translateBatch(langs, i === 0 ? todoCats : [], b)));
+  }
   let failed = 0;
   for (const r of settled) {
     if (r.status === "rejected") {
@@ -114,7 +130,10 @@ export async function POST(req: Request) {
     for (const [k, v] of Object.entries(r.value.items)) outItems[k] = v;
   }
   // 하나도 번역하지 못했으면 오류. 일부만 실패하면 받은 만큼 돌려주고, 나머지는 화면에서 '번역 필요'로 다시 시도
-  if (failed === settled.length && todoItems.length) return fail(502, "ai_error", "번역하다가 문제가 생겼어요. 잠시 후 다시 시도해 주세요.");
+  if (failed === settled.length && todoItems.length) {
+    const quota = settled.some((r) => r.status === "rejected" && r.reason instanceof AiQuotaError);
+    return quota ? fail(503, "ai_quota", AI_QUOTA_MESSAGE) : fail(502, "ai_error", "번역하다가 문제가 생겼어요. 잠시 후 다시 시도해 주세요.");
+  }
 
   // 4) 저장 (다음에 같은 메뉴는 바로 번역)
   for (const it of todoItems) {

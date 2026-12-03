@@ -1,5 +1,5 @@
-import { aiEnabled, scanMenu } from "@/lib/server/ai";
-import { LIMIT_MESSAGE, allowAi, fail } from "@/lib/server/guard";
+import { AiQuotaError, aiEnabled, scanMenu } from "@/lib/server/ai";
+import { AI_QUOTA_MESSAGE, LIMIT_MESSAGE, allowAi, fail } from "@/lib/server/guard";
 import { DEMO_SCAN } from "@/lib/dictionary";
 
 export const maxDuration = 90;
@@ -45,6 +45,7 @@ export async function POST(req: Request) {
     return Response.json({ ok: true, categories: r.categories });
   } catch (e) {
     console.error("scan failed", e);
+    if (e instanceof AiQuotaError) return fail(503, "ai_quota", AI_QUOTA_MESSAGE);
     return fail(502, "ai_error", "메뉴를 읽다가 문제가 생겼어요. 잠시 후 다시 시도해 주세요. 계속 안 되면 '사진 없이 직접 입력'으로 진행할 수 있어요.");
   }
 }

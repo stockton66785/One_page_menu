@@ -23,7 +23,7 @@
 ## 기술 구성
 
 - Next.js 16 (App Router) + TypeScript + Tailwind CSS 4
-- AI: Anthropic Claude API — 도구 호출(JSON 스키마)로 사진 인식·번역 (`src/lib/server/ai.ts`)
+- AI: Google Gemini API(기본, 무료 요금제) 또는 Anthropic Claude API — JSON 형식으로 사진 인식·번역 (`src/lib/server/ai.ts`). Gemini는 모델 목록을 차례로 시도(없거나 한도 초과 시 다음 모델)
 - 저장: Supabase (`supabase/schema.sql`). 키가 없으면 로컬 파일
 - PDF·PNG: 서버의 headless Chromium (`puppeteer-core` + `@sparticuz/chromium`)이 `/print` 페이지를 그대로 출력
 - 글꼴: `@fontsource`로 직접 포함 (외부 글꼴 서버 의존 없음 → PDF에서 글자 깨짐 없음)
@@ -46,9 +46,10 @@ npm run dev
 AI 비용 없이 AI 모드 코드 경로를 시험하려면:
 
 ```bash
-npm run fake-ai &                                   # 가짜 Anthropic 서버 (포트 4010)
-ANTHROPIC_API_KEY=test ANTHROPIC_BASE_URL=http://localhost:4010 npm run dev
-# FAKE_AI_MODE=not_menu | error | partial 로 실패 상황도 재현 가능
+npm run fake-ai &                                   # 가짜 AI 서버 (포트 4010, Gemini·Claude 형식 모두)
+GEMINI_API_KEY=test GEMINI_BASE_URL=http://localhost:4010 npm run dev
+# Claude 경로: ANTHROPIC_API_KEY=test ANTHROPIC_BASE_URL=http://localhost:4010 npm run dev
+# FAKE_AI_MODE=not_menu | error | partial | quota 로 실패 상황도 재현 가능
 ```
 
 ## 테스트

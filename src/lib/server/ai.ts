@@ -5,8 +5,20 @@ import { ALLERGEN_CODES, normalizePrice } from "../i18n";
 
 export const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
 
+/**
+ * 사용할 AI.
+ * - GEMINI_API_KEY 가 있으면 Google Gemini (무료 요금제로 시작 가능)
+ * - 없고 ANTHROPIC_API_KEY 가 있으면 Claude
+ * - 둘 다 없으면 체험 모드
+ */
+export function aiProvider(): "gemini" | "anthropic" | null {
+  if (process.env.GEMINI_API_KEY) return "gemini";
+  if (process.env.ANTHROPIC_API_KEY) return "anthropic";
+  return null;
+}
+
 export function aiEnabled() {
-  return !!process.env.ANTHROPIC_API_KEY;
+  return aiProvider() !== null;
 }
 
 let client: Anthropic | null = null;
@@ -21,6 +33,7 @@ async function callTool<T>(params: {
   tool: { name: string; description: string; input_schema: Anthropic.Messages.Tool.InputSchema };
   maxTokens: number;
 }): Promise<T> {
+  if (aiProvider() === "gemini") return callGemini<T>(params);
   const res = await ai().messages.create({
     model: MODEL,
     max_tokens: params.maxTokens,
@@ -32,6 +45,103 @@ async function callTool<T>(params: {
   const block = res.content.find((b) => b.type === "tool_use");
   if (!block || block.type !== "tool_use") throw new Error("no_tool_output");
   return block.input as T;
+}
+
+/* ───────── Google Gemini ───────── */
+
+/** 앞의 모델이 없거나(404) 무료 한도를 넘으면(429) 다음 모델로 */
+function geminiModels(): string[] {
+  const list = (process.env.GEMINI_MODEL || "gemini-3.5-flash,gemini-3.1-flash-lite")
+    .split(",")
+    .map((m) => m.trim())
+    .filter(Boolean);
+  return list.length ? list : ["gemini-3.5-flash"];
+}
+
+function parseJson(text: string): unknown {
+  const t = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/```$/, "").trim();
+  try {
+    return JSON.parse(t);
+  } catch {
+    const a = t.indexOf("{");
+    const b = t.lastIndexOf("}");
+    if (a >= 0 && b > a) return JSON.parse(t.slice(a, b + 1));
+    throw new Error("bad_json");
+  }
+}
+
+export class AiQuotaError extends Error {}
+
+async function callGemini<T>(params: {
+  system: string;
+  content: Anthropic.Messages.ContentBlockParam[];
+  tool: { name: string; input_schema: Anthropic.Messages.Tool.InputSchema };
+  maxTokens: number;
+}): Promise<T> {
+  const base = process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com";
+  const parts: Record<string, unknown>[] = [];
+  for (const c of params.content) {
+    if (c.type === "image" && c.source.type === "base64") parts.push({ inlineData: { mimeType: c.source.media_type, data: c.source.data } });
+    else if (c.type === "text") parts.push({ text: c.text });
+  }
+  parts.push({
+    text: `Answer with ONE JSON object only (no markdown), following this JSON Schema:\n${JSON.stringify(params.tool.input_schema)}`,
+  });
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: params.system }] },
+    contents: [{ role: "user", parts }],
+    // 생각(thinking)에 쓰는 토큰도 출력 한도에 포함되므로 넉넉하게
+    generationConfig: { responseMimeType: "application/json", maxOutputTokens: Math.min(65536, Math.max(params.maxTokens * 2, 16384)), temperature: 0.2 },
+  });
+
+  let lastErr: Error = new Error("gemini_failed");
+  let quota = false;
+  for (const model of geminiModels()) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      let res: Response;
+      try {
+        res = await fetch(`${base}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY! },
+          body,
+          signal: AbortSignal.timeout(80_000),
+        });
+      } catch (e) {
+        lastErr = e as Error;
+        continue; // 네트워크 오류는 한 번 더
+      }
+      if (res.status === 404 || res.status === 429) {
+        if (res.status === 429) quota = true;
+        lastErr = new Error(`gemini_${res.status}_${model}`);
+        break; // 다음 모델
+      }
+      if (res.status >= 500) {
+        lastErr = new Error(`gemini_${res.status}`);
+        continue;
+      }
+      const data = (await res.json().catch(() => null)) as {
+        candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] }; finishReason?: string }[];
+        error?: { message?: string };
+      } | null;
+      if (!res.ok || !data) throw new Error(`gemini_${res.status}: ${data?.error?.message ?? ""}`);
+      const text = (data.candidates?.[0]?.content?.parts ?? [])
+        .filter((p) => !p.thought && typeof p.text === "string")
+        .map((p) => p.text)
+        .join("");
+      if (!text) {
+        lastErr = new Error(`gemini_empty_${data.candidates?.[0]?.finishReason ?? ""}`);
+        continue;
+      }
+      try {
+        return parseJson(text) as T;
+      } catch (e) {
+        lastErr = e as Error;
+        continue; // 형식이 깨지면 한 번 더
+      }
+    }
+  }
+  if (quota) throw new AiQuotaError(lastErr.message);
+  throw lastErr;
 }
 
 const str = (v: unknown, max = 200) => (typeof v === "string" ? v.trim().slice(0, max) : "");

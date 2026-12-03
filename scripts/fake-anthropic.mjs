@@ -22,6 +22,42 @@ function reply(res, input, name) {
   );
 }
 
+// ── Gemini 형식 (GEMINI_BASE_URL=http://localhost:4010) ──
+function gemini(req, res, msg) {
+  if (MODE === "quota") {
+    res.writeHead(429, { "content-type": "application/json" });
+    return res.end(JSON.stringify({ error: { code: 429, message: "quota" } }));
+  }
+  const parts = msg.contents?.[0]?.parts ?? [];
+  const texts = parts.filter((p) => p.text).map((p) => p.text);
+  const schemaText = texts[texts.length - 1];
+  const schema = JSON.parse(schemaText.slice(schemaText.indexOf("{")));
+  let out;
+  if (schema.properties?.is_menu) {
+    out =
+      MODE === "not_menu"
+        ? { is_menu: false, reason: "사진이 너무 어두워요.", categories: [] }
+        : { is_menu: true, categories: [{ name: "안주", items: [{ name: "골뱅이무침", price: "22,000원", confidence: 0.95 }, { name: "모둠회", price: "시가", confidence: 0.9 }] }] };
+  } else {
+    const t = texts[0];
+    const payload = JSON.parse(t.slice(t.indexOf("{")));
+    const langs = Object.keys(schema.properties.items.items.properties.tr.properties);
+    out = {
+      categories: payload.categories.map((c) => ({ key: c.key, tr: Object.fromEntries(langs.map((l) => [l, `${c.korean}-${l}`])) })),
+      items: payload.items.map((i) => ({
+        key: i.key,
+        roman: `Roman-${i.korean}`,
+        spicy: false,
+        allergens: ["shellfish"],
+        tr: Object.fromEntries(langs.map((l) => [l, { name: `${i.korean} (${l}) gemini`, desc: "" }])),
+      })),
+    };
+  }
+  res.writeHead(200, { "content-type": "application/json" });
+  // 실제 Gemini처럼 생각(thought) 파트와 코드 블록 감싸기를 섞어서 돌려준다
+  res.end(JSON.stringify({ candidates: [{ content: { parts: [{ text: "thinking...", thought: true }, { text: "```json\n" + JSON.stringify(out) + "\n```" }] }, finishReason: "STOP" }] }));
+}
+
 http
   .createServer((req, res) => {
     let body = "";
@@ -33,6 +69,7 @@ http
         return;
       }
       const msg = JSON.parse(body || "{}");
+      if (req.url.includes(":generateContent")) return gemini(req, res, msg);
       const tool = msg.tools?.[0]?.name;
       if (tool === "report_menu") {
         if (MODE === "not_menu") return reply(res, { is_menu: false, reason: "사진이 너무 어두워요.", categories: [] }, tool);

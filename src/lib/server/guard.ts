@@ -38,3 +38,5 @@ export function fail(status: number, error: string, message: string) {
 export const LIMIT_MESSAGE = `오늘 AI 사용 횟수(${DAILY_LIMIT}번)를 모두 썼어요. 내일 다시 이용해 주세요. 메뉴 직접 수정과 PDF 받기는 계속 할 수 있어요.`;
 
 export const RENDER_LIMIT_MESSAGE = "오늘 파일을 너무 많이 만들었어요. 내일 다시 받아주세요. 지금은 '휴대폰·컴퓨터로 바로 인쇄하기'를 이용할 수 있어요.";
+
+export const AI_QUOTA_MESSAGE = "지금 AI 사용량이 많아서 잠시 쉬고 있어요. 1~2분 뒤에 다시 시도하거나, '사진 없이 직접 입력'으로 진행해 주세요.";
